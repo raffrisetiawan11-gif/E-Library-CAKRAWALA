@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Book",
+      "description": "Koleksi buku digital, modul, video, dan audio pembelajaran di E-Library SPATNOVA.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Judul buku atau media pembelajaran.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "author": {
+          "type": "string",
+          "description": "Nama penulis, penerbit, atau guru pembuat.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori atau mata pelajaran.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "gradeLevel": {
+          "type": "string",
+          "description": "Tingkat kelas sasaran.",
+          "enum": [
+            "Semua Kelas",
+            "Kelas 7",
+            "Kelas 8",
+            "Kelas 9",
+            "Kelas 10",
+            "Kelas 11",
+            "Kelas 12"
+          ]
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Jenis konten media pembelajaran.",
+          "enum": [
+            "E-Book",
+            "Modul",
+            "Video",
+            "Audio"
+          ]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "description": "URL sumber Google Drive, YouTube, atau PDF langsung.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "URL gambar sampul buku (opsional).",
+          "maxLength": 600
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "Sinopsis atau deskripsi singkat materi.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "rating": {
+          "type": "number",
+          "description": "Penilaian rata-rata 0 sampai 5."
+        },
+        "readersCount": {
+          "type": "number",
+          "description": "Jumlah pembaca atau tayangan."
+        },
+        "pagesLabel": {
+          "type": "string",
+          "description": "Label jumlah halaman atau durasi media.",
+          "maxLength": 60
+        },
+        "isPopular": {
+          "type": "boolean",
+          "description": "Penanda buku pilihan terpopuler."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID admin pembuat entri buku.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dokumen (serverTimestamp)."
+        }
+      },
+      "required": [
+        "title",
+        "author",
+        "category",
+        "gradeLevel",
+        "contentType",
+        "mediaUrl",
+        "synopsis",
+        "rating",
+        "readersCount",
+        "isPopular",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Pengumuman literasi terbaru dari guru yang tampil real-time di beranda siswa.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Judul pengumuman.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "description": "Isi pesan pengumuman literasi.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Nama guru atau pustakawan pengirim.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID admin yang memperbarui pengumuman.",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan pengumuman (serverTimestamp)."
+        }
+      },
+      "required": [
+        "title",
+        "message",
+        "authorName",
+        "updatedAt"
+      ]
+    },
+    "StudentUser": {
+      "title": "StudentUser",
+      "description": "Profil siswa berbasis NIS/NISN tanpa password untuk E-Library SPATNOVA.",
+      "type": "object",
+      "properties": {
+        "nis": {
+          "type": "string",
+          "description": "Nomor Induk Siswa / NISN (hanya angka).",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4,20}$"
+        },
+        "nama": {
+          "type": "string",
+          "description": "Nama lengkap siswa.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "kelas": {
+          "type": "string",
+          "description": "Kelas siswa saat ini.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "targetBulanan": {
+          "type": "number",
+          "description": "Target baca buku per bulan (default 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pertama kali bergabung (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir (serverTimestamp)."
+        }
+      },
+      "required": [
+        "nis",
+        "nama",
+        "kelas",
+        "targetBulanan",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "Status bookmark dan progres baca siswa untuk satu buku.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string",
+          "description": "ID dokumen buku di koleksi books.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Salinan judul buku untuk tampilan cepat.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "author": {
+          "type": "string",
+          "description": "Salinan nama penulis.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Salinan kategori buku.",
+          "maxLength": 60
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Salinan jenis konten.",
+          "maxLength": 40
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Salinan URL sampul.",
+          "maxLength": 600
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Apakah buku disimpan ke Rak Saya."
+        },
+        "progress": {
+          "type": "number",
+          "description": "Persentase progres membaca 0 sampai 100."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Apakah buku telah ditandai selesai dibaca."
+        },
+        "lastReadAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu terakhir siswa membuka buku."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pertama kali buku ditambahkan ke rak."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan progres terakhir."
+        }
+      },
+      "required": [
+        "bookId",
+        "title",
+        "author",
+        "category",
+        "contentType",
+        "bookmarked",
+        "progress",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Daftar UID guru/admin yang memiliki hak kelola penuh.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID admin.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "Email admin.",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pendaftaran admin."
+        }
+      },
+      "required": [
+        "uid",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": {
+      "schema": {
+        "$ref": "#/entities/Book"
+      },
+      "description": "Katalog buku dan media pembelajaran publik sekolah; hanya admin yang bisa menambah/mengubah/menghapus konten, siswa dapat menambah hitungan pembaca (+1)."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/Announcement"
+      },
+      "description": "Pengaturan aplikasi termasuk dokumen pengumuman literasi guru di settings/announcement."
+    },
+    "/users/{nis}": {
+      "schema": {
+        "$ref": "#/entities/StudentUser"
+      },
+      "description": "Profil siswa berbasis NIS/NISN untuk login cepat tanpa password."
+    },
+    "/users/{nis}/library/{bookId}": {
+      "schema": {
+        "$ref": "#/entities/LibraryItem"
+      },
+      "description": "Subkoleksi bookmark, riwayat baca, dan progres literasi per siswa."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminMember"
+      },
+      "description": "Daftar referensi UID admin yang hanya dapat dikelola oleh admin terverifikasi."
+    }
+  }
+}

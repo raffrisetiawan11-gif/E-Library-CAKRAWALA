@@ -1,0 +1,6 @@
+{
+  "name": "E-Library CAKRAWALA (Perpustakaan Digital SMP Negeri 4 Sukowono)",
+  "description": "Perpustakaan Digital SMP Negeri 4 Sukowono — modern dan mobile-first untuk membaca e-book, modul, video, dan audio pembelajaran dengan Smart Embed, target literasi bulanan, kartu anggota QR, dan panel admin real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

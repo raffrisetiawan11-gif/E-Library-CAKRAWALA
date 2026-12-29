@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Primitives ===
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidNis(nis) {
+      return nis is string && nis.size() >= 4 && nis.size() <= 20 && nis.matches('^[0-9]{4,20}$');
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string && url.size() >= 1 && url.size() <= 600 && url.matches('^https?://.*');
+    }
+
+    function isValidOptionalCoverUrl(url) {
+      return url is string && url.size() <= 600 && (
+        url == '' ||
+        url.matches('^https?://.*') ||
+        url.matches('^/src/assets/images/.*')
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email == 'raffri.setiawan11@guru.smp.belajar.id' &&
+          request.auth.token.email_verified == true
+        ) ||
+        request.auth.token.firebase.sign_in_provider == 'password' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // === Validation Blueprints ===
+    function isValidBook(data) {
+      return data.keys().hasAll([
+          'title', 'author', 'category', 'gradeLevel', 'contentType',
+          'mediaUrl', 'synopsis', 'rating', 'readersCount', 'isPopular',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'author', 'category', 'gradeLevel', 'contentType',
+          'mediaUrl', 'coverUrl', 'synopsis', 'rating', 'readersCount',
+          'pagesLabel', 'isPopular', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.gradeLevel in ['Semua Kelas', 'Kelas 7', 'Kelas 8', 'Kelas 9', 'Kelas 10', 'Kelas 11', 'Kelas 12'] &&
+        data.contentType in ['E-Book', 'Modul', 'Video', 'Audio'] &&
+        isValidHttpUrl(data.mediaUrl) &&
+        (!('coverUrl' in data) || isValidOptionalCoverUrl(data.coverUrl)) &&
+        data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 2000 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.readersCount is int && data.readersCount >= 0 && data.readersCount <= 10000000 &&
+        (!('pagesLabel' in data) || (data.pagesLabel is string && data.pagesLabel.size() <= 60)) &&
+        data.isPopular is bool &&
+        (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'message', 'authorName', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'message', 'authorName', 'updatedBy', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentUser(data, nis) {
+      return data.keys().hasAll(['nis', 'nama', 'kelas', 'targetBulanan', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['nis', 'nama', 'kelas', 'targetBulanan', 'createdAt', 'updatedAt']) &&
+        data.nis is string && data.nis == nis && isValidNis(data.nis) &&
+        data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 100 &&
+        data.kelas is string && data.kelas.size() >= 2 && data.kelas.size() <= 40 &&
+        data.targetBulanan is int && data.targetBulanan >= 1 && data.targetBulanan <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLibraryItem(data, bookId) {
+      return data.keys().hasAll([
+          'bookId', 'title', 'author', 'category', 'contentType',
+          'bookmarked', 'progress', 'completed', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookId', 'title', 'author', 'category', 'contentType',
+          'coverUrl', 'bookmarked', 'progress', 'completed',
+          'lastReadAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.bookId is string && data.bookId == bookId && isValidId(data.bookId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.contentType is string && data.contentType.size() >= 1 && data.contentType.size() <= 40 &&
+        (!('coverUrl' in data) || isValidOptionalCoverUrl(data.coverUrl)) &&
+        data.bookmarked is bool &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        data.completed is bool &&
+        (!('lastReadAt' in data) || data.lastReadAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data, adminId) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        data.uid is string && data.uid == adminId && isValidId(data.uid) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        data.createdAt is timestamp;
+    }
+
+    // === Collections ===
+
+    // Public school catalog; writes restricted to admins, except atomic readersCount +1
+    match /books/{bookId} {
+      allow get: if isValidId(bookId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!('createdBy' in incoming()) || incoming().createdBy == request.auth.uid);
+      allow update: if isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'author', 'category', 'gradeLevel', 'contentType',
+              'mediaUrl', 'coverUrl', 'synopsis', 'rating', 'readersCount',
+              'pagesLabel', 'isPopular', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['readersCount']) &&
+            incoming().readersCount == existing().readersCount + 1
+          )
+        );
+      allow delete: if isAdmin() && isValidId(bookId);
+    }
+
+    // Global library settings (announcement)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin() &&
+        settingId == 'announcement' &&
+        isValidAnnouncement(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (!('updatedBy' in incoming()) || incoming().updatedBy == request.auth.uid);
+      allow update: if isAdmin() &&
+        settingId == 'announcement' &&
+        isValidAnnouncement(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'authorName', 'updatedBy', 'updatedAt']) &&
+        (!('updatedBy' in incoming()) || incoming().updatedBy == request.auth.uid);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // Student profiles (passwordless NIS lookup; listing restricted to admin)
+    match /users/{nis} {
+      allow get: if isValidNis(nis);
+      allow list: if isAdmin();
+      allow create: if isValidNis(nis) &&
+        isValidStudentUser(incoming(), nis) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidNis(nis) &&
+        isValidStudentUser(incoming(), nis) &&
+        incoming().nis == existing().nis &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'kelas', 'targetBulanan', 'updatedAt']);
+      allow delete: if isAdmin() && isValidNis(nis);
+
+      // Student shelf & reading progress (Master Gate verifies parent student doc exists)
+      match /library/{bookId} {
+        allow get: if isValidNis(nis) &&
+          isValidId(bookId) &&
+          exists(/databases/$(database)/documents/users/$(nis));
+        allow list: if isValidNis(nis) &&
+          exists(/databases/$(database)/documents/users/$(nis));
+        allow create: if isValidNis(nis) &&
+          isValidId(bookId) &&
+          isValidLibraryItem(incoming(), bookId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(nis));
+        allow update: if isValidNis(nis) &&
+          isValidId(bookId) &&
+          isValidLibraryItem(incoming(), bookId) &&
+          incoming().bookId == existing().bookId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'author', 'category', 'contentType', 'coverUrl',
+            'bookmarked', 'progress', 'completed', 'lastReadAt', 'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/users/$(nis));
+        allow delete: if isValidNis(nis) &&
+          isValidId(bookId) &&
+          exists(/databases/$(database)/documents/users/$(nis));
+      }
+    }
+
+    // Admin UID registry
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminMember(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}
