@@ -1,10 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Download,
   ExternalLink,
+  Loader2,
   Minus,
   Plus,
   X,
+  Zap,
 } from 'lucide-react';
 import type { Book, LibraryItem, ThemeMode } from '../types/library';
 import { convertToSmartEmbed } from '../utils/embed';
@@ -34,19 +37,43 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   const [zoom, setZoom] = useState(100);
   const [progress, setProgress] = useState(libraryItem?.progress ?? 20);
   const [saving, setSaving] = useState(false);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
+  const [useLiteMode, setUseLiteMode] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  );
 
   const embed = useMemo(
     () => (book ? convertToSmartEmbed(book.mediaUrl) : null),
     [book],
   );
 
-  React.useEffect(() => {
+  const activeEmbedUrl = useMemo(() => {
+    if (!embed) return '';
+    if (embed.liteEmbedUrl && useLiteMode) {
+      return embed.liteEmbedUrl;
+    }
+    return embed.embedUrl;
+  }, [embed, useLiteMode]);
+
+  useEffect(() => {
     setProgress(libraryItem?.progress ?? 20);
   }, [book?.id, libraryItem?.progress]);
+
+  useEffect(() => {
+    if (!book || !activeEmbedUrl) return;
+    setIframeLoaded(false);
+    setSlowLoad(false);
+    const timer = window.setTimeout(() => {
+      setSlowLoad(true);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [book?.id, activeEmbedUrl]);
 
   if (!book || !embed) return null;
 
   const isCompleted = Boolean(libraryItem?.completed);
+  const isLiteActive = Boolean(embed.liteEmbedUrl && useLiteMode);
 
   const handleSave = async (nextProgress: number, completed: boolean) => {
     setSaving(true);
@@ -73,7 +100,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
     >
       {/* Reader Header */}
       <header
-        className="flex items-center justify-between gap-3 border-b px-3 sm:px-5 h-16 shrink-0"
+        className="flex items-center justify-between gap-2 sm:gap-3 border-b px-3 sm:px-5 h-16 shrink-0"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-hairline)',
@@ -100,12 +127,36 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               className="text-[11px] truncate"
               style={{ color: 'var(--text-muted)' }}
             >
-              {embed.label} · {book.author}
+              {isLiteActive ? 'Mode Ringan (HP)' : embed.label} · {book.author}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Lite viewer toggle for direct PDF links */}
+          {embed.liteEmbedUrl && (
+            <button
+              type="button"
+              onClick={() => setUseLiteMode((prev) => !prev)}
+              title="Beralih antara Mode Ringan (hemat kuota) dan PDF Asli"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              style={{
+                backgroundColor: isLiteActive
+                  ? 'var(--accent-soft)'
+                  : 'var(--bg-canvas)',
+                borderColor: isLiteActive
+                  ? 'var(--accent)'
+                  : 'var(--border-hairline)',
+                color: isLiteActive ? 'var(--accent)' : 'var(--text-secondary)',
+              }}
+            >
+              <Zap className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">
+                {isLiteActive ? 'Mode Ringan' : 'PDF Asli'}
+              </span>
+            </button>
+          )}
+
           {/* Display scale controls */}
           <div
             className="hidden md:inline-flex items-center rounded-xl border p-0.5"
@@ -137,13 +188,33 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
             <ThemeSwitcher theme={theme} onChange={onChangeTheme} compact />
           </div>
 
+          {/* Offline download shortcut for PDF / Google Drive */}
+          {embed.downloadUrl && (
+            <a
+              href={embed.downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Unduh untuk dibaca offline"
+              title="Unduh untuk dibaca offline"
+              className="inline-flex min-h-[40px] w-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 transition-opacity hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--bg-canvas)',
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Unduh</span>
+            </a>
+          )}
+
           {/* Mandatory fallback button */}
           {embed.originalUrl && (
             <a
               href={embed.originalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition-opacity hover:opacity-85"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition-opacity hover:opacity-85"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 borderColor: 'var(--border-hairline)',
@@ -181,12 +252,23 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
           </div>
         ) : embed.kind === 'youtube' ? (
           <div className="w-full max-w-5xl mx-auto">
-            <div className="relative w-full aspect-video overflow-hidden rounded-2xl border bg-black shadow-lg" style={{ borderColor: 'var(--border-hairline)' }}>
+            <div
+              className="relative w-full aspect-video overflow-hidden rounded-2xl border bg-black shadow-lg"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              {!iframeLoaded && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-950 text-white px-4 text-center">
+                  <Loader2 className="h-6 w-6 animate-spin text-blue-300" />
+                  <p className="text-xs text-slate-200">Memuat video...</p>
+                </div>
+              )}
               <iframe
-                src={embed.embedUrl}
+                key={activeEmbedUrl}
+                src={activeEmbedUrl}
                 title={book.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
+                onLoad={() => setIframeLoaded(true)}
                 className="h-full w-full border-0"
               />
             </div>
@@ -211,12 +293,80 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
         ) : (
           <div className="w-full h-full max-w-6xl mx-auto flex flex-col">
             <div
-              className="flex-1 min-h-[60vh] overflow-hidden rounded-2xl border bg-white shadow-sm"
+              className="relative flex-1 min-h-[60vh] overflow-hidden rounded-2xl border bg-white shadow-sm"
               style={{ borderColor: 'var(--border-hairline)' }}
             >
+              {/* Clean loading state while iframe fetches document */}
+              {!iframeLoaded && (
+                <div
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 px-6 text-center"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <Loader2
+                    className="h-7 w-7 animate-spin"
+                    style={{ color: 'var(--accent)' }}
+                  />
+                  <div>
+                    <p className="text-sm font-semibold">
+                      Memuat materi bacaan...
+                    </p>
+                    <p
+                      className="mt-1 text-xs max-w-sm"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {slowLoad
+                        ? 'Koneksi atau ukuran file tampak cukup besar. Anda bisa membukanya langsung di aplikasi/tab baru atau mengunduh agar lebih cepat.'
+                        : 'File PDF yang besar membutuhkan beberapa detik di jaringan seluler.'}
+                    </p>
+                  </div>
+
+                  {slowLoad && (
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      {embed.originalUrl && (
+                        <a
+                          href={embed.originalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                          style={{
+                            backgroundColor: 'var(--accent)',
+                            color: 'var(--accent-text)',
+                          }}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>Buka di Tab / Aplikasi</span>
+                        </a>
+                      )}
+                      {embed.downloadUrl && (
+                        <a
+                          href={embed.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-4 text-xs font-semibold"
+                          style={{
+                            backgroundColor: 'var(--bg-canvas)',
+                            borderColor: 'var(--border-hairline)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Unduh Offline</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <iframe
-                src={embed.embedUrl}
+                key={activeEmbedUrl}
+                src={activeEmbedUrl}
                 title={book.title}
+                loading="eager"
+                onLoad={() => setIframeLoaded(true)}
                 className="w-full h-full border-0"
                 style={{
                   transform: scaleFactor === 1 ? undefined : `scale(${scaleFactor})`,
@@ -235,8 +385,21 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               className="mt-2 text-center text-[11px]"
               style={{ color: 'var(--text-muted)' }}
             >
-              Jika pratinjau dokumen tidak tampil karena pembatasan situs sumber,
-              gunakan tombol{' '}
+              Lambat di HP? Gunakan{' '}
+              {embed.downloadUrl ? (
+                <>
+                  <a
+                    href={embed.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline underline-offset-2"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    Unduh Offline
+                  </a>{' '}
+                  atau{' '}
+                </>
+              ) : null}
               <a
                 href={embed.originalUrl}
                 target="_blank"
@@ -246,7 +409,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               >
                 Buka di Tab Baru
               </a>{' '}
-              di kanan atas.
+              agar terbuka lewat aplikasi pembaca PDF bawaan HP.
             </p>
           </div>
         )}

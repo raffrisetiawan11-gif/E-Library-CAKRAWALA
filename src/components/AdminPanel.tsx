@@ -879,6 +879,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </span>
                   </p>
                 )}
+                <p
+                  className="mt-1 text-[11px]"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Tip agar cepat dibuka di HP: kompres file PDF (idealnya di
+                  bawah 5 MB) sebelum diunggah ke Google Drive.
+                </p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 items-start">

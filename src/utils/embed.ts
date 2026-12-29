@@ -2,6 +2,8 @@ export type EmbedKind = 'gdrive' | 'youtube' | 'pdf' | 'web' | 'invalid';
 
 export interface SmartEmbedResult {
   embedUrl: string;
+  liteEmbedUrl?: string;
+  downloadUrl?: string;
   originalUrl: string;
   kind: EmbedKind;
   label: string;
@@ -50,8 +52,8 @@ export function getCoverImageCandidates(rawUrl?: string): string[] {
   const driveId = extractGoogleDriveFileId(trimmed);
   if (driveId) {
     return [
-      `https://drive.google.com/thumbnail?id=${driveId}&sz=w800`,
-      `https://lh3.googleusercontent.com/d/${driveId}=w800`,
+      `https://drive.google.com/thumbnail?id=${driveId}&sz=w600`,
+      `https://lh3.googleusercontent.com/d/${driveId}=w600`,
       `https://drive.google.com/uc?export=view&id=${driveId}`,
     ];
   }
@@ -115,6 +117,7 @@ export function convertToSmartEmbed(rawUrl: string): SmartEmbedResult {
     if (fileId) {
       return {
         embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+        downloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
         originalUrl,
         kind: 'gdrive',
         label: 'Google Drive (Preview)',
@@ -166,7 +169,7 @@ export function convertToSmartEmbed(rawUrl: string): SmartEmbedResult {
 
     if (/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) {
       return {
-        embedUrl: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`,
         originalUrl,
         kind: 'youtube',
         label: 'YouTube Embed',
@@ -174,10 +177,12 @@ export function convertToSmartEmbed(rawUrl: string): SmartEmbedResult {
     }
   }
 
-  // 4. Direct PDF links
+  // 4. Direct PDF links (with lightweight Google Docs Viewer option for mobile)
   if (/\.pdf(\?.*|#.*)?$/i.test(originalUrl)) {
     return {
       embedUrl: originalUrl,
+      liteEmbedUrl: `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(originalUrl)}`,
+      downloadUrl: originalUrl,
       originalUrl,
       kind: 'pdf',
       label: 'Dokumen PDF Langsung',
